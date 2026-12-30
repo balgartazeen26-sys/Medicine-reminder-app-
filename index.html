@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Medicine Reminder</title>
+<style>body{font-family:Arial;padding:15px;background:#f5f5f5}h2{color:#0a7a42}.box{background:white;padding:15px;border-radius:12px;margin-bottom:15px}input,select{width:95%;padding:10px;margin:6px 0}button{padding:10px 16px;background:#0a7a42;color:white;border:none;border-radius:8px;margin:4px}.red{background:#ffe0e0;color:#c00;padding:8px;border-radius:8px}.green{background:#e0ffe0;color:#0a7a42;padding:8px;border-radius:8px}.card{border:1px solid #ddd;padding:10px;border-radius:10px;margin:8px 0;background:white}</style></head>
+<body>
+<h2>💊 Medicine Reminder & Expiry Alert</h2>
+<p>Full-stack Demo | Login + Database + REST API (LocalStorage Backend)</p>
+
+<div class="box" id="loginBox">
+<h3>🔐 Login</h3>
+<p>Use: <b>admin / 1234</b></p>
+<input id="u" placeholder="Username">
+<input id="p" placeholder="Password" type="password">
+<button onclick="login()">Login</button>
+<p id="msg"></p>
+</div>
+
+<div id="app" style="display:none">
+<div class="box"><h3>➕ Add Medicine</h3>
+<input id="name" placeholder="Medicine Name - e.g. Crocin">
+<input id="time" placeholder="Time - e.g. 8 AM">
+<input id="expiry" type="date">
+<button onclick="addMed()">Add Medicine</button>
+</div>
+
+<div class="box"><h3>📊 Dashboard</h3><p id="stats"></p></div>
+<div class="box"><h3>💊 My Medicines</h3><div id="list"></div></div>
+<div class="box"><h3>🔌 REST API Demo</h3>
+<button onclick="showApi()">GET /api/medicines</button>
+<pre id="apiOut"></pre>
+<p>Backend: Data saved in Browser Database (LocalStorage) - works like SQLite</p>
+</div>
+<button onclick="logout()">Logout</button>
+</div>
+
+<script>
+// BACKEND - Database (LocalStorage = SQLite)
+let meds = JSON.parse(localStorage.getItem("meds")||"[]");
+function save(){ localStorage.setItem("meds", JSON.stringify(meds)); }
+
+// LOGIN - Backend Auth
+function login(){
+  if(document.getElementById("u").value=="admin" && document.getElementById("p").value=="1234"){
+    document.getElementById("loginBox").style.display="none";
+    document.getElementById("app").style.display="block";
+    show();
+  } else { document.getElementById("msg").innerHTML="❌ Wrong! Use admin / 1234"; }
+}
+function logout(){ location.reload(); }
+
+// API - POST /api/medicines
+function addMed(){
+  let m={id:Date.now(), name:document.getElementById("name").value, time:document.getElementById("time").value, expiry:document.getElementById("expiry").value, status:"Pending"};
+  if(!m.name || !m.expiry){ alert("Fill Name + Expiry"); return; }
+  meds.push(m); save(); show();
+}
+// API - GET /api/medicines
+function showApi(){ document.getElementById("apiOut").innerText = JSON.stringify(meds, null, 2); }
+function del(id){ meds = meds.filter(x=>x.id!=id); save(); show(); }
+function taken(id){ let m=meds.find(x=>x.id==id); m.status="Taken ✅"; save(); show(); }
+
+function show(){
+  let h=""; let expired=0, soon=0;
+  meds.forEach(m=>{
+    let days=Math.ceil((new Date(m.expiry)-new Date())/86400000);
+    let alert = days<0 ? "<div class='red'>❌ EXPIRED - DO NOT USE</div>" : days<=7 ? "<div class='red'>⚠️ Expiring in "+days+" days</div>" : "<div class='green'>✅ Safe - Expiry: "+m.expiry+"</div>";
+    if(days<0) expired++; if(days>=0 && days<=7) soon++;
+    h+=`<div class='card'><b>${m.name}</b> - ${m.time} - ${m.status}<br>${alert}<br><button onclick="taken(${m.id})">Mark Taken</button> <button onclick="del(${m.id})" style="background:red">Delete</button></div>`;
+  });
+  document.getElementById("list").innerHTML = h || "No medicines yet. Add one above.";
+  document.getElementById("stats").innerHTML = `Total: ${meds.length} | Expired: ${expired} | Expiring Soon: ${soon}`;
+}
+</script>
+</body></html>
